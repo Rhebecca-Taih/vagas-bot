@@ -10,7 +10,9 @@ from fontes.eureca import ScraperEureca
 from fontes.greenhouse import ScraperGreenhouse
 from fontes.gupy import ScraperGupy
 from fontes.linkedin import ScraperLinkedin
+from fontes.programas import ScraperProgramas
 from fontes.site_prioritario import ScraperSitePrioritario
+from fontes.workday import ScraperWorkday
 from regras_das_vagas.estrelas import canal_da_vaga
 from regras_das_vagas.filtros import filtrar_e_classificar
 
@@ -23,17 +25,24 @@ SCRAPERS = {
     "linkedin": ScraperLinkedin,
     "eureca": ScraperEureca,
     "greenhouse": ScraperGreenhouse,
+    "workday": ScraperWorkday,
+    "programas": ScraperProgramas,
 }
 
 
 def _coletar() -> list:
     vagas = []
+    contagem = []
     for nome in carregar.fontes_ativas():
         try:
-            vagas.extend(SCRAPERS[nome]().buscar_vagas())
+            da_fonte = SCRAPERS[nome]().buscar_vagas()
         except Exception as exc:
             # nunca imprimir a mensagem > URL/chave em log público
             print(f"[buscar_vagas] erro na fonte '{nome}': {type(exc).__name__}")
+            continue
+        vagas.extend(da_fonte)
+        contagem.append(f"{nome}={len(da_fonte)}")
+    print(f"[buscar_vagas] coletadas por fonte: {', '.join(contagem)}.")
     return vagas
 
 

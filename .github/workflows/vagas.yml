@@ -2,16 +2,17 @@ name: Bot de Vagas TI
 
 on:
   # nunca horário de Brasília > agendamento em UTC (+3h)
+  # nunca um cron por busca > o GitHub pula agendamentos; cada disparo abre uma sessão de até 5h30
   schedule:
-    - cron: "*/30 10-20 * * *"
+    - cron: "0 10-20 * * *"
     - cron: "5 21 * * *"
   workflow_dispatch:
     inputs:
       tarefa:
         description: "O que executar"
         type: choice
-        options: [buscar_vagas, enviar_resumo, marcar_atuais_como_vistas]
-        default: buscar_vagas
+        options: [sessao, buscar_vagas, enviar_resumo, marcar_atuais_como_vistas]
+        default: sessao
 
 # nunca execução simultânea > histórico gravado em dobro
 concurrency:
@@ -21,7 +22,7 @@ concurrency:
 jobs:
   executar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 355
     env:
       TZ: America/Sao_Paulo
       TELEGRAM_ESTAGIO_BOT_TOKEN: ${{ secrets.TELEGRAM_ESTAGIO_BOT_TOKEN }}
@@ -42,6 +43,8 @@ jobs:
       EMPRESAS_BLOQUEADAS: ${{ secrets.EMPRESAS_BLOQUEADAS }}
       GRUPOS_VAGAS_EXCLUSIVAS: ${{ secrets.GRUPOS_VAGAS_EXCLUSIVAS }}
       GREENHOUSE_EMPRESAS: ${{ secrets.GREENHOUSE_EMPRESAS }}
+      WORKDAY_EMPRESAS: ${{ secrets.WORKDAY_EMPRESAS }}
+      PROGRAMAS_MONITORADOS: ${{ secrets.PROGRAMAS_MONITORADOS }}
       PRIORIDADE_NOME_EMPRESA: ${{ secrets.PRIORIDADE_NOME_EMPRESA }}
       PRIORIDADE_FIRESTORE_PROJETO: ${{ secrets.PRIORIDADE_FIRESTORE_PROJETO }}
       PRIORIDADE_FIRESTORE_CHAVE: ${{ secrets.PRIORIDADE_FIRESTORE_CHAVE }}
@@ -65,13 +68,15 @@ jobs:
 
       - name: Executar
         run: |
-          if [ "${{ github.event.schedule }}" = "5 21 * * *" ] || [ "${{ inputs.tarefa }}" = "enviar_resumo" ]; then
+          if [ "${{ inputs.tarefa }}" = "enviar_resumo" ]; then
             python executar/buscar_vagas.py
             python executar/enviar_resumo.py
           elif [ "${{ inputs.tarefa }}" = "marcar_atuais_como_vistas" ]; then
             python executar/buscar_vagas.py --sem-notificar
-          else
+          elif [ "${{ inputs.tarefa }}" = "buscar_vagas" ]; then
             python executar/buscar_vagas.py
+          else
+            python executar/sessao.py
           fi
 
       - name: Salvar histórico

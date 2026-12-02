@@ -10,6 +10,11 @@ def contem_algum(texto: str, termos: list[str]) -> bool:
     return False
 
 
+def contem_palavra(texto: str, termos: list[str]) -> bool:
+    # nunca prefixo em termo de exclusão > "aprendiz" descartaria toda vaga com "aprendizado"
+    return any(re.search(rf"(?<!\w){re.escape(termo)}(?!\w)", texto, re.IGNORECASE) for termo in termos)
+
+
 def termos_distintos(texto: str, termos: list[str]) -> set[str]:
     achados = {t.lower() for t in termos if contem_algum(texto, [t])}
     return {t for t in achados if not any(t != outro and t in outro for outro in achados)}

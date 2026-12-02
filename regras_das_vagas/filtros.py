@@ -4,7 +4,7 @@ from datetime import date
 from configuracao import carregar
 from fontes.base import Vaga
 from regras_das_vagas.estrelas import classificar
-from regras_das_vagas.texto import contem_algum, termos_distintos
+from regras_das_vagas.texto import contem_algum, contem_palavra, termos_distintos
 
 ESTADOS = {
     "AC": "acre", "AL": "alagoas", "AP": "amapá", "AM": "amazonas", "BA": "bahia",
@@ -56,6 +56,12 @@ QUALQUER_LUGAR = re.compile(
     r"|todo\s+o\s+(?:brasil|pa[íi]s|territ[óo]rio)|outras\s+regi[õo]es|(?:100%|totalmente)\s+remot"
 )
 
+# nunca "remoto" ou "home office" solto > "etapas remotas", "auxílio home office", "1 dia de home office"
+PROGRAMA_COM_REMOTO = re.compile(
+    r"(?i)(?:100%|totalmente|integralmente)\s+(?:remot|home[- ]?office)|\bvagas?\s+remotas?\b"
+    r"|\b(?:trabalho|modelo|formato|regime)\s+remoto\b|qualquer\s+lugar\s+do\s+(?:brasil|pa[íi]s)"
+)
+
 PUBLICO_EXCLUSIVO = re.compile(
     r"(?i:\b(?:afirmativ|exclusiv)\w*\s+(?:para|a|à|às|aos|destinad\w*\s+(?:a|à|às|aos|para))\s+)"
     r"(?P<publico>[^.;:!?\n|]{2,80})"
@@ -75,11 +81,11 @@ def _texto_passa_na_area(titulo: str, descricao: str, criterios: dict) -> bool:
         or len(termos_distintos(descricao, incluir)) >= minimo_descricao
     ):
         return False
-    return not contem_algum(f"{titulo} {descricao}", carregar.AREA_EXCLUIR)
+    return not contem_palavra(f"{titulo} {descricao}", carregar.AREA_EXCLUIR)
 
 
 def _area_de_programa_e_ti(nome: str, descricao: str) -> bool:
-    if contem_algum(f"{nome} {descricao}", carregar.AREA_EXCLUIR):
+    if contem_palavra(f"{nome} {descricao}", carregar.AREA_EXCLUIR):
         return False
     return contem_algum(nome, carregar.AREA_TERMOS) or (
         contem_algum(nome, carregar.AREA_TERMOS_TITULO) and bool(termos_distintos(descricao, carregar.AREA_TERMOS))
@@ -102,7 +108,7 @@ def exclusiva_para_outro_grupo(vaga: Vaga) -> bool:
 
 def barrada(vaga: Vaga) -> bool:
     return (contem_algum(vaga.empresa, carregar.EMPRESAS_BLOQUEADAS)
-            or contem_algum(vaga.titulo, carregar.AREA_EXCLUIR_TITULO)
+            or contem_palavra(vaga.titulo, carregar.AREA_EXCLUIR_TITULO)
             or exclusiva_para_outro_grupo(vaga))
 
 
@@ -148,6 +154,13 @@ def _dias_no_escritorio(texto: str) -> bool:
                for m in DIAS_NO_ESCRITORIO.finditer(texto))
 
 
+def programa_acessivel(vaga: Vaga) -> bool:
+    # nunca aceitar programa só por ser programa > a maioria é híbrida ou presencial em outra cidade
+    texto = f"{vaga.local} {vaga.titulo} {vaga.descricao}"
+    cidade_base = carregar.CIDADE_BASE.lower()
+    return bool(PROGRAMA_COM_REMOTO.search(texto)) or (bool(cidade_base) and cidade_base in texto.lower())
+
+
 def passa_no_local(vaga: Vaga, criterios: dict) -> bool:
     regras = criterios.get("localizacao") or {}
     if not regras:
@@ -160,8 +173,8 @@ def passa_no_local(vaga: Vaga, criterios: dict) -> bool:
     local_desconhecido = not vaga.local.strip()
     na_cidade_base = bool(cidade_base) and cidade_base in f"{vaga.local} {vaga.titulo}".lower()
 
-    if vaga.programa and regras.get("programas_em_qualquer_local", False):
-        return True
+    if vaga.programa:
+        return programa_acessivel(vaga)
 
     if vaga.prioritaria:
         remota = modalidade in ("remoto", "home office") or (
@@ -202,7 +215,9 @@ def filtrar_e_classificar(vagas: list[Vaga]) -> list[Vaga]:
         vaga.prioritaria = contem_algum(vaga.empresa, carregar.EMPRESAS_PRIORITARIAS)
         if barrada(vaga) or not passa_no_local(vaga, criterios):
             continue
-        if (vaga.prioritaria and sempre_incluir_prioritaria) or passa_na_area(vaga, criterios):
+        # nunca filtrar área de programa monitorado > foi escolhido a dedo em PROGRAMAS_MONITORADOS
+        monitorado = vaga.fonte == "programas"
+        if (vaga.prioritaria and sempre_incluir_prioritaria) or monitorado or passa_na_area(vaga, criterios):
             classificar(vaga, criterios)
             aprovadas.append(vaga)
     return _sem_repetidas(aprovadas)

@@ -39,9 +39,10 @@ por relevância e prazo de inscrição.
 ## ⋆˚✮ Funcionalidades
 | Funcionalidade | Descrição |
 | :--- | :--- |
-| Coleta em várias fontes | Vitrine do CIEE, portal da Gupy, busca pública do LinkedIn, programas de estágio e trainee da Eureca e site de carreiras de uma empresa prioritária caso tenha preferências |
+| Coleta em várias fontes | Vitrine do CIEE, portal da Gupy, busca pública do LinkedIn, programas de estágio e trainee da Eureca, quadros de vagas do Greenhouse e do Workday e site de carreiras de uma empresa prioritária caso tenha preferências |
+| Programas monitorados | Páginas de programas de estágio escolhidas na configuração; o aviso chega quando a página passa a mostrar inscrições com prazo no futuro |
 | Filtro por perfil | Área desejada, nível de entrada e exclusão de vagas indesejadas |
-| Regra de local | Vagas remotas de qualquer cidade, respeitando exigência de residência e de ida ao escritório citadas no texto; híbridas apenas na cidade base |
+| Regra de local | Vagas remotas de qualquer cidade, respeitando exigência de residência e de ida ao escritório citadas no texto; híbridas apenas na cidade base; programas apenas quando citam vaga 100% remota ou a cidade base |
 | Prazo de inscrição | Mantém somente processos com inscrição aberta e informa quantos dias faltam |
 | Classificação | Nota de 1 a 5 estrelas por empresa, aderência ao perfil e nível da vaga |
 | Três canais | Bots separados para estágios, empresa prioritária e vagas de TI que não são estágio |
@@ -66,14 +67,22 @@ por relevância e prazo de inscrição.
   conexão, respeito ao limite de taxa do Telegram e divisão automática de
   mensagens longas.
 - **Frequência controlada por fonte** — pausa entre requisições em todas as
-  fontes e intervalo mínimo de 3 horas entre buscas no LinkedIn.
+  fontes e intervalo mínimo de 3 horas entre buscas no LinkedIn, com pausa
+  variável entre páginas, nova tentativa após bloqueio e retomada da busca do
+  ponto em que parou.
+- **Vagas do LinkedIn conferidas no anúncio** — antes do aviso, o anúncio
+  completo é lido: vagas encerradas são descartadas e a modalidade vem do texto,
+  não do filtro de busca.
+- **Agendamento tolerante a atrasos** — cada disparo do GitHub Actions abre uma
+  sessão de até 5h30 que repete a busca a cada 30 minutos, de modo que um
+  agendamento pulado não deixa o dia sem buscas.
 
 ## ⋆˚✮ Aprofundamento do Projeto
 
 ### ✮ Como funciona
 
 ```text
-Dispara a cada 30 minutos, das 7h às 18h, pelo GitHub Actions
+Sessão aberta pelo GitHub Actions; repete a busca a cada 30 minutos, das 7h às 18h
 │
 ├─ Restaura o histórico de vagas já avisadas
 │
@@ -120,21 +129,26 @@ máquina ligada:
 | 1 | Fazer um fork deste repositório |
 | 2 | Cadastrar cada variável da tabela de Configuração ENV em **Settings → Secrets and variables → Actions** |
 | 3 | Na aba **Actions**, habilitar os workflows do fork e executar o workflow manualmente com a opção `marcar_atuais_como_vistas`, que registra as vagas já abertas sem enviá-las |
-| 4 | A partir daí, a busca é executada a cada 30 minutos entre 7h e 18h, seguida do resumo diário |
+| 4 | A partir daí, a busca é executada a cada 30 minutos entre 7h e 18h, seguida do resumo diário às 18h05 |
 
 #### ⋆ Horários de execução
 
-⋆˚✮ O GitHub Actions agenda em UTC. Os horários do workflow
+⋆˚✮ O GitHub Actions agenda em UTC e costuma atrasar ou pular agendamentos.
+Por isso, cada disparo abre uma sessão (`executar/sessao.py`) que faz as buscas
+por conta própria durante até 5h30; os disparos seguintes ficam na fila e
+continuam quando a sessão termina. Os horários do workflow
 `.github/workflows/vagas.yml` correspondem a:
 
 | Horário de Brasília | Horário no workflow (UTC) | Ação |
 | :--- | :--- | :--- |
-| 7h às 17h30, a cada 30 minutos | `*/30 10-20 * * *` | Busca de vagas novas |
-| 18h05 | `5 21 * * *` | Última busca do dia, seguida do resumo diário |
+| 7h às 17h, de hora em hora | `0 10-20 * * *` | Abre uma sessão, se nenhuma estiver em andamento |
+| 7h às 17h30, a cada 30 minutos | — | Busca de vagas novas, feita pela sessão |
+| 18h05 | `5 21 * * *` | Última busca do dia, seguida do resumo diário (enviado uma vez por dia) |
 | 18h às 7h | — | Sem execução; vagas publicadas nesse intervalo são avisadas às 7h |
 
-Para alterar os horários, some 3 horas ao horário de Brasília e edite as
-linhas `cron` do workflow.
+Os horários da sessão ficam em `executar/sessao.py`. Para alterar os
+disparos, some 3 horas ao horário de Brasília e edite as linhas `cron` do
+workflow.
 
 #### ⋆ Execução local (opcional)
 
@@ -176,6 +190,9 @@ os dados reais.
 | `EMPRESAS_PRIORITARIAS` | Empresas sempre exibidas, separadas por vírgula |
 | `EMPRESAS_BLOQUEADAS` | Empresas nunca exibidas, separadas por vírgula |
 | `GRUPOS_VAGAS_EXCLUSIVAS` | Públicos cujas vagas exclusivas ou afirmativas são descartadas |
+| `GREENHOUSE_EMPRESAS` | Quadros do Greenhouse consultados, pelo nome usado em `boards.greenhouse.io` |
+| `WORKDAY_EMPRESAS` | Empresas no Workday, no formato `empresa\|servidor\|site\|nome`, tirado da URL `myworkdayjobs.com` |
+| `PROGRAMAS_MONITORADOS` | Programas de estágio acompanhados, no formato `nome\|página`, separados por vírgula |
 | `PRIORIDADE_NOME_EMPRESA` | Nome exibido nas vagas do site da empresa prioritária |
 | `PRIORIDADE_FIRESTORE_PROJETO` / `_CHAVE` | Acesso público ao site de carreiras da empresa prioritária |
 | `PRIORIDADE_URL_VAGAS` | Página de vagas da empresa prioritária |

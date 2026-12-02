@@ -1,5 +1,6 @@
 import html
 import json
+import random
 import re
 import time
 from datetime import date, datetime, timedelta
@@ -22,18 +23,29 @@ INTERVALO_MINIMO = timedelta(hours=3)  # nunca reduzir > risco de bloqueio do IP
 ARQUIVO_ULTIMA_EXECUCAO = Path(__file__).resolve().parent.parent / "dados" / "linkedin_ultima_busca.txt"
 ARQUIVO_CACHE = Path(__file__).resolve().parent.parent / "dados" / "cache_linkedin.json"
 VALIDADE_CACHE = timedelta(days=14)
+ARQUIVO_CURSOR = Path(__file__).resolve().parent.parent / "dados" / "linkedin_cursor.txt"
 
-PAUSA_ENTRE_REQUISICOES = 2.0
+# nunca menos de 6 s > com 2 s o LinkedIn bloqueia (429) depois de poucas páginas
+PAUSA_ENTRE_REQUISICOES = (6.0, 10.0)
+PAUSA_APOS_429 = 30.0
 POR_PAGINA = 10
 MAX_DETALHES_POR_BUSCA = 40
 
 ENCERRADA = re.compile(r"(?i)no longer accepting applications|n[ãa]o aceita mais candidaturas")
-HIBRIDO = re.compile(r"(?i)\bh[ií]brid[oa]s?\b|\bhybrid\b")
+HIBRIDO = re.compile(r"(?i)\bh[ií]br[ií]d[oa]s?\b|\bhybrid\b")
 REMOTO = re.compile(
     r"(?i)\bremot[oa]s?\b|\bhome[- ]?office\b|\bteletrabalho\b|\bremote\b|\bwork from home\b"
     r"|qualquer\s+lugar\s+do\s+(?:brasil|pa[íi]s)"
 )
 PRESENCIAL = re.compile(r"(?i)\bpresencia(?:l|is)\b|\bon-?site\b")
+
+# nunca deixar menção solta vencer rótulo > "suporte presencial e remoto" numa vaga marcada "Presencial"
+ROTULO_MODALIDADE = re.compile(
+    r"(?im)^\s*(?:100%\s*)?(presencial|remoto|h[ií]br[ií]do|home[- ]?office)\s*$"
+    r"|\b(?:modalidade|modelo|regime|formato|local|tipo)(?:\s+de\s+trabalho)?\s*[:\-–]\s*(?:100%\s*)?"
+    r"(presencial|remoto|h[ií]br[ií]do|home[- ]?office)\b"
+    r"|\|\s*(?:100%\s*)?(presencial|remoto|h[ií]br[ií]do|home[- ]?office)\s*(?:\||$)"
+)
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -88,6 +100,12 @@ def _modalidade(titulo: str, descricao: str) -> str:
     # nunca confiar no filtro "remoto" da busca > traz vaga presencial; remoto só se o texto disser
     if PRESENCIAL.search(titulo):
         return "presencial"
+    rotulo = ROTULO_MODALIDADE.search(descricao)
+    if rotulo:
+        valor = next(grupo for grupo in rotulo.groups() if grupo).lower()
+        if valor == "presencial":
+            return "presencial"
+        return "hibrido" if valor.startswith("h") and "office" not in valor else "remoto"
     if HIBRIDO.search(titulo) or HIBRIDO.search(descricao):
         return "hibrido"
     if REMOTO.search(titulo) or REMOTO.search(descricao):
@@ -107,6 +125,34 @@ def _descricao(pagina: str) -> str:
     return re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n", texto)).strip()
 
 
+def _pausar() -> None:
+    time.sleep(random.uniform(*PAUSA_ENTRE_REQUISICOES))
+
+
+def _get(sessao: requests.Session, url: str, **kwargs) -> requests.Response | None:
+    # nunca desistir no primeiro 429 > costuma ser só rajada; um segundo 429 encerra a busca
+    for tentativa in range(2):
+        resp = sessao.get(url, timeout=30, **kwargs)
+        _pausar()
+        if resp.status_code != 429:
+            return resp
+        if tentativa == 0:
+            time.sleep(PAUSA_APOS_429)
+    return None
+
+
+def _ler_cursor() -> int:
+    try:
+        return int(ARQUIVO_CURSOR.read_text().strip())
+    except (FileNotFoundError, ValueError):
+        return 0
+
+
+def _salvar_cursor(etapa: int) -> None:
+    ARQUIVO_CURSOR.parent.mkdir(parents=True, exist_ok=True)
+    ARQUIVO_CURSOR.write_text(str(etapa))
+
+
 def _carregar_cache() -> dict:
     if not ARQUIVO_CACHE.exists():
         return {}
@@ -120,21 +166,20 @@ def _salvar_cache(cache: dict) -> None:
     ARQUIVO_CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def _completar_com_detalhe(sessao: requests.Session, vagas: list[Vaga]) -> list[Vaga]:
+def _completar_com_detalhe(sessao: requests.Session, vagas: list[Vaga]) -> tuple[list[Vaga], int]:
     # nunca avisar vaga sem detalhe > sem descrição não dá para ver se fechou ou se é presencial
     cache = _carregar_cache()
     requisicoes = 0
+    bloqueado = False
     completas = []
     for vaga in vagas:
         if vaga.id not in cache:
-            if requisicoes >= MAX_DETALHES_POR_BUSCA:
+            if bloqueado or requisicoes >= MAX_DETALHES_POR_BUSCA:
                 continue
-            resp = sessao.get(API_DETALHE.format(vaga.id.removeprefix("linkedin_")), timeout=30)
+            resp = _get(sessao, API_DETALHE.format(vaga.id.removeprefix("linkedin_")))
             requisicoes += 1
-            time.sleep(PAUSA_ENTRE_REQUISICOES)
-            if resp.status_code == 429:
-                print("[linkedin] limite de requisições atingido no detalhe; restante fica para a próxima busca.")
-                requisicoes = MAX_DETALHES_POR_BUSCA
+            if resp is None:
+                bloqueado = True
                 continue
             if resp.status_code != 200:
                 continue
@@ -149,7 +194,9 @@ def _completar_com_detalhe(sessao: requests.Session, vagas: list[Vaga]) -> list[
             vaga.local = f"Remoto · anúncio de {re.split(r' e Região', vaga.local)[0]}"
         completas.append(vaga)
     _salvar_cache(cache)
-    return completas
+    if bloqueado:
+        print("[linkedin] bloqueio (429) no detalhe; restante fica para a próxima busca.")
+    return completas, requisicoes
 
 
 class ScraperLinkedin(Scraper):
@@ -165,41 +212,52 @@ class ScraperLinkedin(Scraper):
         sessao.headers.update(HEADERS)
         vagas: dict[str, Vaga] = {}
 
-        for consulta in _consultas():
-            for pagina in range(consulta.paginas):
-                resp = sessao.get(
-                    API,
-                    params={"keywords": consulta.palavras, "f_TPR": ULTIMA_SEMANA,
-                            "start": pagina * POR_PAGINA, **consulta.filtros},
-                    timeout=30,
+        # nunca recomeçar sempre da 1ª consulta > com bloqueio, as últimas nunca rodariam
+        etapas = [(consulta, pagina) for consulta in _consultas() for pagina in range(consulta.paginas)]
+        inicio = _ler_cursor() if _ler_cursor() < len(etapas) else 0
+        esgotadas: set[str] = set()
+        paginas_lidas = 0
+        proxima = 0
+        for etapa in range(inicio, len(etapas)):
+            consulta, pagina = etapas[etapa]
+            chave = f"{consulta.palavras}|{consulta.filtros}"
+            if chave in esgotadas:
+                continue
+            resp = _get(sessao, API, params={"keywords": consulta.palavras, "f_TPR": ULTIMA_SEMANA,
+                                             "start": pagina * POR_PAGINA, **consulta.filtros})
+            if resp is None:
+                print("[linkedin] bloqueio (429) na busca; a próxima busca continua deste ponto.")
+                proxima = etapa
+                break
+            resp.raise_for_status()
+            paginas_lidas += 1
+
+            cards = resp.text.split("<li>")[1:]
+            for card in cards:
+                m = re.search(r'href="(https://[a-z]+\.linkedin\.com/jobs/view/[^"?]*?-(\d+))[?"]', card)
+                titulo = _texto(card, "base-search-card__title")
+                if not m or not titulo or not NIVEL_ENTRADA.search(titulo):
+                    continue
+                vaga_id = f"linkedin_{m.group(2)}"
+                if vaga_id in vagas:
+                    continue
+
+                vagas[vaga_id] = Vaga(
+                    id=vaga_id,
+                    titulo=titulo,
+                    empresa=_texto(card, "base-search-card__subtitle"),
+                    local=_texto(card, "job-search-card__location"),
+                    link=m.group(1),
+                    fonte=self.nome_fonte,
                 )
-                time.sleep(PAUSA_ENTRE_REQUISICOES)
-                if resp.status_code == 429:
-                    print("[linkedin] limite de requisições atingido; busca interrompida.")
-                    return _completar_com_detalhe(sessao, self._novas(vagas))
-                resp.raise_for_status()
+            if len(cards) < POR_PAGINA:
+                esgotadas.add(chave)
+        _salvar_cursor(proxima)
 
-                cards = resp.text.split("<li>")[1:]
-                for card in cards:
-                    m = re.search(r'href="(https://[a-z]+\.linkedin\.com/jobs/view/[^"?]*?-(\d+))[?"]', card)
-                    titulo = _texto(card, "base-search-card__title")
-                    if not m or not titulo or not NIVEL_ENTRADA.search(titulo):
-                        continue
-                    vaga_id = f"linkedin_{m.group(2)}"
-                    if vaga_id in vagas:
-                        continue
-
-                    vagas[vaga_id] = Vaga(
-                        id=vaga_id,
-                        titulo=titulo,
-                        empresa=_texto(card, "base-search-card__subtitle"),
-                        local=_texto(card, "job-search-card__location"),
-                        link=m.group(1),
-                        fonte=self.nome_fonte,
-                    )
-                if len(cards) < POR_PAGINA:
-                    break
-        return _completar_com_detalhe(sessao, self._novas(vagas))
+        completas, detalhes = _completar_com_detalhe(sessao, self._novas(vagas))
+        print(f"[linkedin] {paginas_lidas}/{len(etapas) - inicio} páginas, {detalhes} detalhes lidos, "
+              f"{len(completas)} vagas abertas.")
+        return completas
 
     @staticmethod
     def _novas(vagas: dict[str, Vaga]) -> list[Vaga]:

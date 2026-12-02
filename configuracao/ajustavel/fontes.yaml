@@ -12,3 +12,7 @@ fontes:
     ativo: true
   greenhouse:
     ativo: true
+  workday:
+    ativo: true
+  programas:
+    ativo: true
