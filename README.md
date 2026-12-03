@@ -1,5 +1,6 @@
-<!-- Cabeçalho -->
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=100&color=0:000000,100:8323b5&section=header&text=%E2%8B%86%CB%9A%CB%96%C2%B0Bot%20de%20Vagas%20TI%E2%8B%86%CB%9A%CB%96%C2%B0&fontSize=18&fontColor=deaaf9&fontAlignY=34" alt="Bot de Vagas TI"/>
+<div align="center">
+  <img src="./assets/readme/cabecalho.svg" width="100%" alt="Bot de Vagas TI"/>
+</div>
 
 <!-- Seção: Visão Geral -->
 <div align="center">
@@ -28,7 +29,7 @@
 
 <br>
 
-## ⋆˚✮ Contexto
+## <img src="./assets/readme/titulo-contexto.svg" width="100%" alt="⋆˚✮ Contexto"/>
 
 Vagas de estágio em TI ficam distribuídas em vários portais, cada um com a sua
 própria busca, e muitas encerram as inscrições em poucos dias. O Bot de Vagas TI
@@ -36,7 +37,7 @@ consulta essas fontes a cada 30 minutos durante o dia, aplica os critérios de �
 local e modalidade, e envia pelo Telegram apenas as vagas novas, já ordenadas
 por relevância e prazo de inscrição.
 
-## ⋆˚✮ Funcionalidades
+## <img src="./assets/readme/titulo-funcionalidades.svg" width="100%" alt="⋆˚✮ Funcionalidades"/>
 | Funcionalidade | Descrição |
 | :--- | :--- |
 | Coleta em várias fontes | Vitrine do CIEE, portal da Gupy, busca pública do LinkedIn, programas de estágio e trainee da Eureca, quadros de vagas do Greenhouse e do Workday e site de carreiras de uma empresa prioritária caso tenha preferências |
@@ -49,7 +50,7 @@ por relevância e prazo de inscrição.
 | Resumo diário | Vagas do dia agrupadas por estrelas e lembrete das que encerram em até 3 dias |
 | Aviso único | Cada vaga é notificada uma vez; anúncios duplicados são unificados |
 
-## ⋆˚✮ Destaques técnicos
+## <img src="./assets/readme/titulo-destaques-tecnicos.svg" width="100%" alt="⋆˚✮ Destaques técnicos"/>
 - **Coleta por APIs públicas** — as fontes são consultadas pelas mesmas APIs
   JSON que os próprios portais utilizam, em vez de automação de navegador,
   o que torna cada execução leve e rápida.
@@ -77,7 +78,7 @@ por relevância e prazo de inscrição.
   sessão de até 5h30 que repete a busca a cada 30 minutos, de modo que um
   agendamento pulado não deixa o dia sem buscas.
 
-## ⋆˚✮ Aprofundamento do Projeto
+## <img src="./assets/readme/titulo-aprofundamento-do-projeto.svg" width="100%" alt="⋆˚✮ Aprofundamento do Projeto"/>
 
 ### ✮ Como funciona
 
@@ -201,13 +202,15 @@ Os bots de prioridade e de TI são opcionais: quando não configurados, as vagas
 seguem para o bot de estágios. As listas de empresas que somam estrelas e os
 pesos da classificação ficam em `configuracao/ajustavel/criterios.yaml`.
 
-## ⋆˚✮ Stack
+## <img src="./assets/readme/titulo-stack.svg" width="100%" alt="⋆˚✮ Stack"/>
 
 `Python 3.10+` · `requests` · `PyYAML` · `python-dotenv` ·
 `Telegram Bot API` · `GitHub Actions`
 
-## ⋆˚✮ Autora
+## <img src="./assets/readme/titulo-autora.svg" width="100%" alt="⋆˚✮ Autora"/>
 
 Feito por [Rhebecca Tainara](https://www.linkedin.com/in/rhebecca-tainara)
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=100&color=0:8323b5,100:000000&section=footer" alt=""/>
+<div align="center">
+  <img src="./assets/readme/rodape.svg" width="100%" alt="Feito com amor por Rhebecca"/>
+</div>
