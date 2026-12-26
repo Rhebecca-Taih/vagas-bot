@@ -28,7 +28,7 @@
 
 <br>
 
-<img align="left" width="36" src="./assets/readme/icone-info-4.svg" alt=""/> Vagas de estágio em TI ficam distribuídas em vários portais, cada um com a sua própria busca, e muitas encerram as inscrições em poucos dias. O Bot de Vagas TI consulta essas fontes a cada 30 minutos durante o dia, aplica os critérios de área, nível, local e modalidade, e envia pelo Telegram apenas as vagas novas, já ordenadas por relevância e prazo de inscrição.
+<img align="left" width="36" src="./assets/readme/icone-info-4.svg" alt=""/> Vagas de estágio em TI ficam distribuídas em vários portais, cada um com a sua própria busca, e muitas encerram as inscrições em poucos dias. O Bot de Vagas TI consulta essas fontes a cada 30 minutos, em sessões diárias, aplica os critérios de área, nível, local e modalidade, e envia pelo Telegram apenas as vagas novas, já ordenadas por relevância e prazo de inscrição.
 
 <br>
 
@@ -57,7 +57,7 @@
 
 <img align="left" width="36" src="./assets/readme/icone-lupa.svg" alt=""/> **Anúncio lido por completo:** no LinkedIn, a modalidade e a situação da vaga vêm do texto do anúncio, não do filtro de busca.
 
-<img align="left" width="36" src="./assets/readme/icone-atualizar.svg" alt=""/> **Sessão contínua:** cada disparo do GitHub Actions abre uma sessão de até 5h30, que repete a busca a cada 30 minutos e mantém o dia inteiro coberto.
+<img align="left" width="36" src="./assets/readme/icone-atualizar.svg" alt=""/> **Sessão contínua:** cada disparo do GitHub Actions abre uma sessão de até 5h30, com uma busca a cada 30 minutos. O GitHub atrasa os disparos, e a primeira sessão costuma abrir no início da tarde.
 
 <img align="left" width="36" src="./assets/readme/icone-relogio.svg" alt=""/> **Frequência controlada por fonte:** pausa entre requisições em todas as fontes e intervalo mínimo de 3 horas entre buscas no LinkedIn, com retomada do ponto em que a busca parou.
 
