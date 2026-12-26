@@ -38,7 +38,7 @@
   <img src="./assets/readme/cartao-coleta.svg" width="412" alt="Coleta: CIEE, Gupy, LinkedIn e Eureca; Greenhouse e Workday; Programas de estágio escolhidos; Busca a cada 30 minutos"/>
   <img src="./assets/readme/cartao-filtro-por-perfil.svg" width="412" alt="Filtro por perfil: Área e nível de entrada; Local e modalidade; Apenas inscrições abertas; Anúncios duplicados unificados"/>
   <img src="./assets/readme/cartao-classificacao.svg" width="412" alt="Classificação: Nota de 1 a 5 estrelas; Aderência ao perfil; Empresas prioritárias; Ordem por nota e prazo"/>
-  <img src="./assets/readme/cartao-avisos-no-telegram.svg" width="412" alt="Avisos no Telegram: Um bot por tipo de vaga; Cada vaga avisada uma vez; Resumo diário às 18h05; Lembrete de prazo no fim"/>
+  <img src="./assets/readme/cartao-avisos-no-telegram.svg" width="412" alt="Avisos no Telegram: Um bot por tipo de vaga; Cada vaga avisada uma vez; Resumo diário às 18h05; Lembrete de prazo perto do fim"/>
 </div>
 
 <br>
