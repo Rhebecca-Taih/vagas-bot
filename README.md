@@ -26,7 +26,11 @@
 
 <h2 align="center"><samp>⋆˚✮ Contexto</samp></h2>
 
-Vagas de estágio em TI ficam distribuídas em vários portais, cada um com a sua própria busca, e muitas encerram as inscrições em poucos dias. O Bot de Vagas TI consulta essas fontes a cada 30 minutos durante o dia, aplica os critérios de área, nível, local e modalidade, e envia pelo Telegram apenas as vagas novas, já ordenadas por relevância e prazo de inscrição.
+<br>
+
+<img align="left" width="36" src="./assets/readme/icone-info-4.svg" alt=""/> Vagas de estágio em TI ficam distribuídas em vários portais, cada um com a sua própria busca, e muitas encerram as inscrições em poucos dias. O Bot de Vagas TI consulta essas fontes a cada 30 minutos durante o dia, aplica os critérios de área, nível, local e modalidade, e envia pelo Telegram apenas as vagas novas, já ordenadas por relevância e prazo de inscrição.
+
+<br>
 
 <h2 align="center"><samp>⋆˚✮ Funcionalidades</samp></h2>
 
@@ -45,14 +49,23 @@ Vagas de estágio em TI ficam distribuídas em vários portais, cada um com a su
   <img src="./assets/readme/caminho.svg" width="100%" alt="Caminho das vagas: o bot consulta as fontes públicas a cada 30 minutos, recebe as vagas abertas e envia só as novas ao Telegram"/>
 </div>
 
-- **Coleta por APIs públicas:** as fontes são consultadas pelas mesmas APIs JSON que os próprios portais utilizam, em vez de automação de navegador, o que torna cada execução leve e rápida.
-- **Prazo conferido no cronograma:** a data de fim da inscrição vem do cronograma de cada processo seletivo, além do status informado pela fonte.
-- **Filtro com pesos distintos:** termos amplos contam apenas no título; na descrição, a vaga precisa citar vários termos técnicos diferentes. A comparação é feita por palavra, e termos curtos exigem a palavra inteira.
-- **Anúncio lido por completo:** no LinkedIn, a modalidade e a situação da vaga vêm do texto do anúncio, não do filtro de busca.
-- **Sessão contínua:** cada disparo do GitHub Actions abre uma sessão de até 5h30, que repete a busca a cada 30 minutos e mantém o dia inteiro coberto.
-- **Frequência controlada por fonte:** pausa entre requisições em todas as fontes e intervalo mínimo de 3 horas entre buscas no LinkedIn, com retomada do ponto em que a busca parou.
-- **Envio resiliente:** retentativa com espera progressiva, respeito ao limite de taxa do Telegram e divisão automática de mensagens longas.
-- **Dados fora do repositório:** as vagas já avisadas ficam no cache do GitHub Actions, tokens e critérios pessoais ficam nos Secrets, e os logs públicos registram apenas contagens.
+<img align="left" width="36" src="./assets/readme/icone-nuvem.svg" alt=""/> **Coleta por APIs públicas:** as fontes são consultadas pelas mesmas APIs JSON que os próprios portais utilizam, em vez de automação de navegador, o que torna cada execução leve e rápida.
+
+<img align="left" width="36" src="./assets/readme/icone-agenda.svg" alt=""/> **Prazo conferido no cronograma:** a data de fim da inscrição vem do cronograma de cada processo seletivo, além do status informado pela fonte.
+
+<img align="left" width="36" src="./assets/readme/icone-filtro.svg" alt=""/> **Filtro com pesos distintos:** termos amplos contam apenas no título; na descrição, a vaga precisa citar vários termos técnicos diferentes. A comparação é feita por palavra, e termos curtos exigem a palavra inteira.
+
+<img align="left" width="36" src="./assets/readme/icone-lupa.svg" alt=""/> **Anúncio lido por completo:** no LinkedIn, a modalidade e a situação da vaga vêm do texto do anúncio, não do filtro de busca.
+
+<img align="left" width="36" src="./assets/readme/icone-atualizar.svg" alt=""/> **Sessão contínua:** cada disparo do GitHub Actions abre uma sessão de até 5h30, que repete a busca a cada 30 minutos e mantém o dia inteiro coberto.
+
+<img align="left" width="36" src="./assets/readme/icone-relogio.svg" alt=""/> **Frequência controlada por fonte:** pausa entre requisições em todas as fontes e intervalo mínimo de 3 horas entre buscas no LinkedIn, com retomada do ponto em que a busca parou.
+
+<img align="left" width="36" src="./assets/readme/icone-balao.svg" alt=""/> **Envio resiliente:** retentativa com espera progressiva, respeito ao limite de taxa do Telegram e divisão automática de mensagens longas.
+
+<img align="left" width="36" src="./assets/readme/icone-trava.svg" alt=""/> **Dados fora do repositório:** as vagas já avisadas ficam no cache do GitHub Actions, tokens e critérios pessoais ficam nos Secrets, e os logs públicos registram apenas contagens.
+
+<br>
 
 <h2 align="center"><samp>⋆˚✮ Aprofundamento do Projeto</samp></h2>
 
@@ -76,12 +89,15 @@ Vagas de estágio em TI ficam distribuídas em vários portais, cada um com a su
 
 <h3 align="center"><samp>✮ Configuração</samp></h3>
 
-A busca e o resumo rodam no GitHub Actions, sem depender de uma máquina ligada:
+<img align="left" width="36" src="./assets/readme/icone-atualizar.svg" alt=""/> A busca e o resumo rodam no GitHub Actions, sem depender de uma máquina ligada:<br><br>
 
-1. Faça um fork deste repositório.
-2. Cadastre as variáveis abaixo em **Settings → Secrets and variables → Actions**. Os nomes, prontos para copiar, estão em [`env.exemplo`](./configuracao/env.exemplo).
-3. Na aba **Actions**, habilite os workflows e execute o workflow manualmente com a opção `marcar_atuais_como_vistas`, que registra as vagas já abertas sem enviá-las.
-4. A partir daí, a busca segue os horários do último cartão.
+<img align="left" width="36" src="./assets/readme/icone-1.svg" alt=""/> Faça um fork deste repositório.<br><br>
+
+<img align="left" width="36" src="./assets/readme/icone-2.svg" alt=""/> Cadastre as variáveis abaixo em **Settings → Secrets and variables → Actions**. Os nomes, prontos para copiar, estão em [`env.exemplo`](./configuracao/env.exemplo).
+
+<img align="left" width="36" src="./assets/readme/icone-3.svg" alt=""/> Na aba **Actions**, habilite os workflows e execute o workflow manualmente com a opção `marcar_atuais_como_vistas`, que registra as vagas já abertas sem enviá-las.
+
+<img align="left" width="36" src="./assets/readme/icone-4.svg" alt=""/> A partir daí, a busca segue os horários do último cartão.<br><br>
 
 <div align="center">
   <img src="./assets/readme/ajuste-bots-do-telegram.svg" width="412" alt="Bots do Telegram. TELEGRAM_ESTAGIO_BOT_TOKEN / _CHAT_ID: vagas de estágio (obrigatório); TELEGRAM_PRIORIDADE_BOT_TOKEN / _CHAT_ID: empresa prioritária (opcional); TELEGRAM_TI_BOT_TOKEN / _CHAT_ID: vagas que não são estágio (opcional)"/>
@@ -92,9 +108,9 @@ A busca e o resumo rodam no GitHub Actions, sem depender de uma máquina ligada:
   <img src="./assets/readme/ajuste-horarios-de-brasilia.svg" width="412" alt="Horários de Brasília. 7h às 17h, de hora em hora: abre uma sessão, se nenhuma estiver aberta; 7h às 17h30, a cada 30 minutos: busca vagas novas; 18h05: faz a última busca e envia o resumo"/>
 </div>
 
-Sem os bots de prioridade e de TI, as vagas seguem para o bot de estágios. As empresas que somam estrelas e os pesos da nota ficam em `configuracao/ajustavel/criterios.yaml`; os horários, em `executar/sessao.py` e em `.github/workflows/vagas.yml` (em UTC: some 3 horas ao horário de Brasília).
+<img align="left" width="36" src="./assets/readme/icone-balao-3.svg" alt=""/> Sem os bots de prioridade e de TI, as vagas seguem para o bot de estágios. As empresas que somam estrelas e os pesos da nota ficam em `configuracao/ajustavel/criterios.yaml`; os horários, em `executar/sessao.py` e em `.github/workflows/vagas.yml` (em UTC: some 3 horas ao horário de Brasília).
 
-Para testar os filtros no próprio computador, copie `configuracao/env.exemplo` para `configuracao/sensivel/.env`, preencha com os dados reais e execute:
+<img align="left" width="36" src="./assets/readme/icone-codigo.svg" alt=""/> Para testar os filtros no próprio computador, copie `configuracao/env.exemplo` para `configuracao/sensivel/.env`, preencha com os dados reais e execute:
 
 ```bash
 # Clone este repositório e acesse a pasta
